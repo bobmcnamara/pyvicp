@@ -1,3 +1,5 @@
+"""Descriptions of the instrument's execution error status register codes."""
+
 EXR_LOOKUP = {
     #
     # execution error status register (response from "EXR?" query)
@@ -8,26 +10,16 @@ EXR_LOOKUP = {
         "process a command. For instance, the oscilloscope cannot be set to "
         "RIS at a slow timebase."
     ),
-    23: (
-        "Option error. The command applies to an option which has not been "
-        "installed."
-    ),
+    23: ("Option error. The command applies to an option which has not been installed."),
     24: "Unresolved parsing error.",
     25: "Parameter error. Too many parameters specified.",
     26: "Non-implemented command.",
     27: "Parameter missing. A parameter was expected by the command.",
-    30: (
-        "Hex data error. A non-hexadecimal character has been detected in a "
-        "hex data block."
-    ),
+    30: ("Hex data error. A non-hexadecimal character has been detected in a hex data block."),
     31: (
-        "Waveform error. The amount of data received does not correspond to "
-        "descriptor indicators."
+        "Waveform error. The amount of data received does not correspond to descriptor indicators."
     ),
-    32: (
-        "Waveform descriptor error. An invalid waveform descriptor has been "
-        "detected."
-    ),
+    32: ("Waveform descriptor error. An invalid waveform descriptor has been detected."),
     33: "Waveform text error. A corrupted waveform user text has been detected.",
     34: "Waveform time error. Invalid RIS or TRIG time data has been detected.",
     35: "Waveform data error. Invalid waveform data have been detected.",
