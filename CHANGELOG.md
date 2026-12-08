@@ -7,6 +7,8 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [1.2.1] - 2026-12-07
+
 ### Fixed
 - `serial_poll()` timed out on instruments that ignore a serial poll sent as
   the first message on a connection (seen on a WaveRunner HRO 66Zi, firmware
@@ -94,6 +96,7 @@ Summarised from the commit history; not described in detail at release time.
 - `bytearray.extend()` is used when sending, to avoid an extra data copy.
 - Code reformatted with black.
 
-[Unreleased]: https://github.com/bobmcnamara/pyvicp/compare/1.2.0...HEAD
+[Unreleased]: https://github.com/bobmcnamara/pyvicp/compare/1.2.1...HEAD
+[1.2.1]: https://github.com/bobmcnamara/pyvicp/compare/1.2.0...1.2.1
 [1.2.0]: https://github.com/bobmcnamara/pyvicp/compare/1.1.0...1.2.0
 [1.1.0]: https://github.com/bobmcnamara/pyvicp/releases/tag/1.1.0
