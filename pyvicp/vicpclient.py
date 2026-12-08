@@ -186,6 +186,8 @@ class Client:  # pylint: disable=too-many-instance-attributes
         # I/O timeout and keepalive are re-applied on every (re)connect
         self._io_timeout: Optional[float] = DEFAULT_TIMEOUT_SECS if timeout is None else timeout
         self._keepalive = False
+        # True once a response has been received on the current connection
+        self._connection_primed = False
         # None = untested, True = OOB replies seen, False = OOB not in use
         # (disabled by use_oob=False, or the instrument never answered)
         self._oob_supported: Optional[bool] = None if use_oob else False
@@ -275,6 +277,7 @@ class Client:  # pylint: disable=too-many-instance-attributes
         # reset any partial read operation
         self._recv_block.read_state = ReadState.HEADER
         self._vicpversion1a_supported = False
+        self._connection_primed = False
 
     # --------------------------------------------------------------------------
     def _connect_to_device(self, timeout: float = CONNECT_TIMEOUT_SECS) -> socket.socket:
@@ -359,6 +362,9 @@ class Client:  # pylint: disable=too-many-instance-attributes
         connection reset.  Reconnecting (like the in-band technique itself)
         discards any unread response.
 
+        The in-band technique sends an *IDN? query first if nothing has been
+        received yet on the connection (see _prime_connection).
+
         Returns:
             the serial poll status byte.
         """
@@ -378,11 +384,26 @@ class Client:  # pylint: disable=too-many-instance-attributes
             self._reset_connection()
 
         # request the serial poll using an in-band technique
+        if not self._connection_primed:
+            self._prime_connection()
         self._send_packet(flags=Operation.REQSERIALPOLL)
 
         # read the serial-poll response
         serial_poll_response = self.recv_block()
         return serial_poll_response[0]
+
+    # --------------------------------------------------------------------------
+    def _prime_connection(self) -> None:
+        """
+        exchange one query and response on a connection that has had none.
+
+        Some instruments (observed on a WaveRunner HRO 66Zi, firmware 11.7.0)
+        silently ignore a serial poll that is the first message on a
+        connection, which would otherwise time out.  *IDN? doesn't change the
+        instrument's status, and any unread response is discarded anyway.
+        """
+        self._send_packet(b"*IDN?")
+        self.recv_block()
 
     # --------------------------------------------------------------------------
     def _oob_data_request(
@@ -804,6 +825,7 @@ class Client:  # pylint: disable=too-many-instance-attributes
             self._reset_connection()
             raise ProtocolError(error_message)
 
+        self._connection_primed = True
         return RecvBlock(
             read_state=ReadState.DATA,
             block_size=block_size,

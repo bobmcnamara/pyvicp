@@ -7,6 +7,14 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- `serial_poll()` timed out on instruments that ignore a serial poll sent as
+  the first message on a connection (seen on a WaveRunner HRO 66Zi, firmware
+  11.7.0). This affected a `Client` whose first call was `serial_poll()`, and
+  the in-band fallback after a failed OOB probe, which resets the connection.
+  An `*IDN?` query is now exchanged first if nothing has been received on the
+  connection.
+
 ## [1.2.0] - 2026-12-07
 
 ### Added

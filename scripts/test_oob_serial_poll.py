@@ -298,6 +298,55 @@ def test_inband_poll(sess, count=5):
     return not errors
 
 
+def test_first_poll_on_fresh_connection(sess, count=10):
+    """Does an in-band poll get answered on a brand-new connection?
+
+    Some firmware (WaveRunner HRO 66Zi, 11.7.0) ignores a poll that is the
+    first message on a connection.  Client.serial_poll() works around that by
+    sending *IDN? first, so both forms are expected to be answered.  Failures
+    are listed with the stage that failed: if the connection was still
+    unprimed the *IDN? reply never arrived, otherwise the poll itself was not
+    answered.
+    """
+    print(f"\n[7] in-band poll on a fresh connection x{count}: first message vs after *IDN?")
+    a = sess.args
+    ok_all = True
+    for label, query_first in (("poll first", False), ("*IDN? then poll", True)):
+        answered, latencies, failures = 0, [], []
+        for i in range(count):
+            t0 = time.perf_counter()
+            c = None
+            try:
+                c = vicp.Client(a.host, a.port, timeout=2.0, use_oob=False)
+                if query_first:
+                    c.send(b"*IDN?")
+                    c.recv_block()
+                t0 = time.perf_counter()
+                c.serial_poll()
+                latencies.append((time.perf_counter() - t0) * 1000)
+                answered += 1
+            except Exception as exc:  # noqa: BLE001 - a timeout is the interesting case
+                stage = "unknown"
+                if c is not None:
+                    stage = "poll" if c._connection_primed else "*IDN? or earlier"
+                failures.append(
+                    f"#{i}: {type(exc).__name__} after "
+                    f"{(time.perf_counter() - t0) * 1000:.0f} ms, stage: {stage}"
+                )
+            finally:
+                if c is not None:
+                    c.close()
+            time.sleep(0.3)
+        line = f"    {label:16s}: answered {answered}/{count}"
+        if latencies:
+            line += f", median {statistics.median(latencies):.1f} ms, max {max(latencies):.1f} ms"
+        print(line)
+        for f in failures:
+            print(f"      FAILED {f}")
+        ok_all = ok_all and answered == count
+    return ok_all
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("host")
@@ -305,6 +354,9 @@ def main():
     ap.add_argument("--count", type=int, default=200)
     ap.add_argument("--timeout", type=float, default=5.0)
     ap.add_argument("--delay", type=float, default=0.0, help="sleep between polls (s)")
+    ap.add_argument(
+        "--fresh-count", type=int, default=10, help="attempts per mode in test 7"
+    )
     ap.add_argument("--debug", action="store_true")
     args = ap.parse_args()
 
@@ -323,6 +375,7 @@ def main():
             "raw OOB with select": test_raw_select(sess, args.count),
             "OOB reply diagnosis": test_oob_diagnose(sess),
             "in-band serial poll": test_inband_poll(sess),
+            "first poll on fresh connection": test_first_poll_on_fresh_connection(sess, args.fresh_count),
         }
     finally:
         sess.close()
